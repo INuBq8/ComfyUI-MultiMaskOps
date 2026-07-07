@@ -13,8 +13,8 @@ class MaskPickByIndex:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "masks": ("MASK",),
-                "index": ("INT", {"default": 0, "min": -10000, "max": 10000, "step": 1}),
+                "masks": ("MASK", {"tooltip": "A list of masks to pick from."}),
+                "index": ("INT", {"default": 0, "min": -10000, "max": 10000, "step": 1, "tooltip": "Which mask to return. 0 = first, 1 = second, ... Negative counts from the end (-1 = last). Out-of-range values clamp to the nearest end."}),
             }
         }
 

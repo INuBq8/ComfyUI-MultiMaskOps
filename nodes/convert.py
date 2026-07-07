@@ -8,7 +8,7 @@ class MaskBatchToList:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "masks": ("MASK",),
+                "masks": ("MASK", {"tooltip": "A mask batch [N, H, W]. Output is a list of N individual masks, one per downstream execution."}),
             }
         }
 
@@ -33,7 +33,7 @@ class MaskListToBatch:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "masks": ("MASK",),
+                "masks": ("MASK", {"tooltip": "A list of masks. Output is a single batch tensor [N, H, W]. Masks of differing sizes are resized to match the first."}),
             }
         }
 

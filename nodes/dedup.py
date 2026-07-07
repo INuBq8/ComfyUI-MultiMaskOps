@@ -19,16 +19,19 @@ class MaskDeduplicate:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "masks": ("MASK",),
-                "iou_threshold": ("FLOAT", {"default": 0.9, "min": 0.0, "max": 1.0, "step": 0.01}),
-                "keep": (["largest", "smallest", "first", "AND", "OR"],),
-                "threshold": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.01}),
+                "masks": ("MASK", {"tooltip": "A list of masks to deduplicate."}),
+                "iou_threshold": ("FLOAT", {"default": 0.9, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "Minimum Intersection-over-Union for two masks to count as duplicates. Grouping is transitive: if A~B and B~C, all three merge. Higher = stricter (only near-identical masks merge)."}),
+                "keep": (["largest", "smallest", "first", "AND", "OR"], {"tooltip": "How to collapse each duplicate group. largest/smallest/first pick one existing mask; OR = union of the group (max); AND = intersection of the group (min)."}),
+                "threshold": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "Binarization cutoff for computing IoU and mask areas. Pixels >= threshold count as 'on'. Does not affect AND/OR output values."}),
             }
         }
 
     INPUT_IS_LIST = True
     RETURN_TYPES = ("MASK", "INT", "IMAGE")
     RETURN_NAMES = ("masks", "removed_count", "group_images")
+    OUTPUT_TOOLTIPS = ("The deduplicated masks, one per duplicate group.",
+                       "How many masks were removed as duplicates.",
+                       "One image per duplicate group, each mask in a distinct color (overlaps blend). Only groups with 2+ members are shown.")
     OUTPUT_IS_LIST = (True, False, True)
     FUNCTION = "deduplicate"
     CATEGORY = "MultiMaskOps"

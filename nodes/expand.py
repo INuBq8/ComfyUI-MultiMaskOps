@@ -27,14 +27,14 @@ class MaskExpandWithoutOverlap:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "masks": ("MASK",),
-                "expand_pixels": ("INT", {"default": 10, "min": 0, "max": 4096, "step": 1}),
-                "tapered_corners": ("BOOLEAN", {"default": True}),
-                "feather_amount": ("INT", {"default": 0, "min": 0, "max": 4096, "step": 1}),
-                "feather_mode": (["cut_feather", "preserve_feather"],),
-                "overlap_policy": (["allow", "retreat", "priority"],),
-                "subtract_hard": ("BOOLEAN", {"default": True}),
-                "threshold": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.01}),
+                "masks": ("MASK", {"tooltip": "A list of masks to expand/feather while preventing overlap."}),
+                "expand_pixels": ("INT", {"default": 10, "min": 0, "max": 4096, "step": 1, "tooltip": "Pixels to grow each mask (native GrowMask method). 0 = no expansion."}),
+                "tapered_corners": ("BOOLEAN", {"default": True, "tooltip": "Rounds the corners of the expansion (matches native GrowMask). True = rounded growth, False = square growth."}),
+                "feather_amount": ("INT", {"default": 0, "min": 0, "max": 4096, "step": 1, "tooltip": "Gaussian blur radius for soft edges (used as sigma, matches KJNodes GrowMaskWithBlur). 0 = no feather."}),
+                "feather_mode": (["cut_feather", "preserve_feather"], {"tooltip": "How feathering interacts with neighbors. cut_feather = feather then subtract neighbors (hard seam at neighbor edge). preserve_feather = subtract, feather, subtract again (soft seam that never leaks into neighbors)."}),
+                "overlap_policy": (["allow", "retreat", "priority"], {"tooltip": "How expansions interact. allow = may overlap freely in empty space (only original regions protected). retreat = contested empty pixels cleared in both masks (clean seam). priority = earlier masks in the list win contested pixels (gap-free)."}),
+                "subtract_hard": ("BOOLEAN", {"default": True, "tooltip": "Flatten the protected/subtracted region so masks can never leave any nonzero value inside another mask's area. Recommended on."}),
+                "threshold": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "Binarization cutoff used when building the hard protection regions."}),
             }
         }
 
