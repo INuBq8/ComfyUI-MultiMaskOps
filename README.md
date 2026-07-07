@@ -161,6 +161,11 @@ Dilation matches the native **GrowMask** method (with `tapered_corners`); feathe
 ![mask expand.png](examples/mask%20expand.png)
 
 ---
+## Acknowledgements
+
+Built with the help of Claude (Anthropic), which assisted with the node design, implementation, and testing.
+
+---
 
 ## License
 
