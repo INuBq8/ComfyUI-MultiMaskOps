@@ -22,7 +22,7 @@ All nodes appear under the **MultiMaskOps** category.
 
 ### Requirements
 
-The nodes rely on `torch`, `scipy`, and `torchvision`, all of which ship with a standard ComfyUI install. No extra installation should be needed.
+The nodes rely on `torch` and `torchvision`, all of which ship with a standard ComfyUI install. No extra installation should be needed.
 
 ---
 

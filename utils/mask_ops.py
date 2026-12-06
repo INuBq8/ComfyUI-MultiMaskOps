@@ -1,4 +1,6 @@
 import torch
+import torch.nn.functional as F
+import comfy.model_management as model_management
 
 
 def mask_to_bhw(m):
@@ -281,54 +283,28 @@ def colored_group_image(group_masks, colors=None):
 # Expansion / feathering (used by the expand-without-overlap node)
 # ---------------------------------------------------------------------------
 
-def _grow_kernel(tapered_corners):
-    """3x3 structuring element matching ComfyUI's native GrowMask.
-    tapered_corners=True zeroes the diagonal corners for rounder growth."""
-    import numpy as np
-    c = 0 if tapered_corners else 1
-    return np.array([[c, 1, c],
-                     [1, 1, 1],
-                     [c, 1, c]])
-
-
 def dilate(mask_hw, pixels, tapered_corners=True):
-    """Grow (or shrink) a mask using ComfyUI's native method: iterative 3x3
-    grey-dilation via scipy, repeated abs(pixels) times. Positive pixels
-    dilate, negative erode. tapered_corners rounds the growth. This matches
-    the native GrowMask node's output exactly.
-
-    Falls back to a separable torch max-pool if scipy is unavailable."""
-    if pixels == 0:
-        return mask_hw
-    try:
-        import numpy as np
-        import scipy.ndimage
-        kernel = _grow_kernel(tapered_corners)
-        out = mask_hw.detach().cpu().numpy()
-        for _ in range(abs(int(pixels))):
-            if pixels < 0:
-                out = scipy.ndimage.grey_erosion(out, footprint=kernel)
-            else:
-                out = scipy.ndimage.grey_dilation(out, footprint=kernel)
-        return torch.from_numpy(out).to(mask_hw.device, mask_hw.dtype)
-    except Exception:
-        # Fallback: separable square max-pool (fast, but square corners).
-        if pixels <= 0:
-            return mask_hw
-        k = 2 * int(pixels) + 1
-        p = int(pixels)
-        x = mask_hw.unsqueeze(0).unsqueeze(0)
-        x = torch.nn.functional.max_pool2d(x, (1, k), stride=1, padding=(0, p))
-        x = torch.nn.functional.max_pool2d(x, (k, 1), stride=1, padding=(p, 0))
-        return x[0, 0]
+    """Grow (or shrink) one mask. See dilate_batch."""
+    return dilate_batch(mask_hw.unsqueeze(0), pixels, tapered_corners)[0]
 
 
 def dilate_batch(masks_nhw, pixels, tapered_corners=True):
-    """Apply native-style dilation to each mask in an [N, H, W] stack."""
+    """Grow (or shrink) an [N, H, W] stack with ComfyUI's native GrowMask method:
+    a 3x3 grey dilation repeated abs(pixels) times (negative erodes);
+    tapered_corners uses the cross footprint. Same output as scipy's
+    grey_dilation loop, but run as max-pools on the GPU (2048 px: ~8 s -> <0.1 s
+    per mask)."""
     if pixels == 0:
         return masks_nhw
-    outs = [dilate(masks_nhw[i], pixels, tapered_corners) for i in range(masks_nhw.shape[0])]
-    return torch.stack(outs, dim=0)
+    sign = 1.0 if pixels > 0 else -1.0
+    x = masks_nhw.to(model_management.get_torch_device()).unsqueeze(1) * sign
+    for _ in range(abs(int(pixels))):
+        if tapered_corners:
+            x = torch.maximum(F.max_pool2d(x, (3, 1), stride=1, padding=(1, 0)),
+                              F.max_pool2d(x, (1, 3), stride=1, padding=(0, 1)))
+        else:
+            x = F.max_pool2d(x, 3, stride=1, padding=1)
+    return (x[:, 0] * sign).to(masks_nhw.device, masks_nhw.dtype)
 
 
 def feather(mask_hw, radius):
